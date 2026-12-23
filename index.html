@@ -534,26 +534,83 @@
       showToast('Semua notulen dihapus');
     });
 
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     let listening = false;
+    let restartTimer = null;
+    let lastProcessedIndex = 0;
+
+    function setTombolSuara(aktif) {
+      listening = aktif;
+      el.btnSuara.textContent = aktif ? 'Stop Rekam...' : 'Rekam Suara';
+      el.btnSuara.classList.toggle('btn-danger', aktif);
+      el.btnSuara.classList.toggle('btn-secondary', !aktif);
+    }
+
+    function jadwalkanRestart() {
+      clearTimeout(restartTimer);
+      if (!listening || !navigator.onLine || !recognition) return;
+
+      restartTimer = setTimeout(() => {
+        if (!listening || !navigator.onLine) return;
+        try {
+          lastProcessedIndex = 0;
+          recognition.start();
+        } catch {
+          // Abaikan jika sesi sudah berjalan
+        }
+      }, 250);
+    }
 
     if (SpeechRec) {
       recognition = new SpeechRec();
       recognition.lang = 'id-ID';
-      recognition.interimResults = false;
-      recognition.onresult = (event) => {
-        const hasil = event.results[0][0].transcript;
-        el.isi.value = (el.isi.value + ' ' + hasil).trim();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        lastProcessedIndex = 0;
       };
+
+      recognition.onresult = (event) => {
+        let finalChunk = '';
+
+        for (let i = Math.max(event.resultIndex, lastProcessedIndex); i < event.results.length; i++) {
+          const res = event.results[i];
+          if (res.isFinal) {
+            finalChunk += res[0].transcript.trim() + ' ';
+            lastProcessedIndex = i + 1;
+          }
+        }
+
+        if (finalChunk.trim()) {
+          const base = el.isi.value.trim();
+          el.isi.value = base ? `${base} ${finalChunk.trim()}` : finalChunk.trim();
+          el.isi.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      };
+
       recognition.onerror = (event) => {
-        listening = false;
-        el.btnSuara.textContent = 'Rekam Suara';
+        if (event.error === 'no-speech' || event.error === 'audio-capture' || event.error === 'network') {
+          if (listening && navigator.onLine) {
+            jadwalkanRestart();
+            return;
+          }
+        }
+
+        clearTimeout(restartTimer);
+        setTombolSuara(false);
         showToast('Error mikrofon: ' + event.error);
       };
+
       recognition.onend = () => {
-        listening = false;
-        el.btnSuara.textContent = 'Rekam Suara';
+        if (listening && navigator.onLine) {
+          jadwalkanRestart();
+        } else {
+          clearTimeout(restartTimer);
+          setTombolSuara(false);
+        }
       };
     }
 
@@ -566,27 +623,38 @@
         showToast('Browser tidak mendukung Web Speech API.');
         return;
       }
-      if (listening) recognition.stop();
-      else {
-        listening = true;
-        el.btnSuara.textContent = 'Stop Rekam...';
-        recognition.start();
+
+      if (listening) {
+        clearTimeout(restartTimer);
+        setTombolSuara(false);
+        try {
+          recognition.stop();
+        } catch {
+          // Abaikan jika sudah berhenti
+        }
+      } else {
+        setTombolSuara(true);
+        showToast('Mulai merekam suara...');
+        try {
+          recognition.start();
+        } catch (err) {
+          clearTimeout(restartTimer);
+          setTombolSuara(false);
+          showToast('Gagal memulai mikrofon: ' + err.message);
+        }
       }
     });
 
-    el.navForm.addEventListener('click', () => setTab('form'));
-    el.navList.addEventListener('click', () => {
-      renderNotulen();
-      setTab('list');
-    });
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch((err) => {
-          console.warn('SW gagal didaftarkan:', err);
-        });
-      });
-    }
+    window.addEventListener('offline', () => {
+      if (listening) {
+        clearTimeout(restartTimer);
+        setTombolSuara(false);
+        try {
+          recognition.stop();
+        } catch {}
+        showToast('Koneksi terputus, perekaman dihentikan.');
+      }
+    }); 
 
     window.addEventListener('online', updateStatusKoneksi);
     window.addEventListener('offline', updateStatusKoneksi);
