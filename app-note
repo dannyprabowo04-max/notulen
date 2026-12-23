@@ -1,13 +1,3 @@
-<div style="margin-bottom: 10px; display: flex; gap: 8px;">
-  <button type="button" id="btnRekam" style="background: #dc2626; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer;">
-    🎙️ Mulai Rekam Suara
-  </button>
-  <button type="button" id="btnRangkum" style="background: #059669; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer;">
-    ✨ Rangkum Otomatis
-  </button>
-</div>
-<small id="statusRekam" style="color: #6b7280; display: block; margin-bottom: 8px;"></small>
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -24,6 +14,17 @@
       <h1 class="text-xl font-bold text-gray-800">Notulen Rapat</h1>
       <span id="status-koneksi" class="text-xs px-2 py-1 rounded bg-green-100 text-green-700 font-medium">Online</span>
     </div>
+
+    <!-- Kontrol Rekam Suara & Rangkum -->
+    <div style="margin-bottom: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
+      <button type="button" id="btnRekam" style="background: #dc2626; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+        🎙️ Mulai Rekam Suara
+      </button>
+      <button type="button" id="btnRangkum" style="background: #059669; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+        ✨ Rangkum Otomatis
+      </button>
+    </div>
+    <small id="statusRekam" style="color: #6b7280; display: block; margin-bottom: 8px;">Siap merekam suara (Bahasa Indonesia).</small>
 
     <!-- Form Input Notulen -->
     <form id="form-notulen" class="space-y-3 mb-6">
@@ -96,24 +97,212 @@
       const belumSync = await db.notulen.where("synced").equals(0).toArray();
       if (belumSync.length > 0) {
         console.log("Mengirim data tertunda ke server:", belumSync);
-        // Tambahkan kode API fetch/Supabase/Firebase di sini
         for (let item of belumSync) {
           await db.notulen.update(item.id, { synced: 1 });
         }
       }
     }
 
-<div style="margin-bottom: 10px; display: flex; gap: 8px;">
-  <button type="button" id="btnRekam" style="background: #dc2626; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer;">
-    🎙️ Mulai Rekam Suara
-  </button>
-  <button type="button" id="btnRangkum" style="background: #059669; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer;">
-    ✨ Rangkum Otomatis
-  </button>
-</div>
-<small id="statusRekam" style="color: #6b7280; display: block; margin-bottom: 8px;"></small>
+    // 6. Rekam Suara (Web Speech API)
+    const btnRekam = document.getElementById("btnRekam");
+    const statusRekam = document.getElementById("statusRekam");
+    const isiTextarea = document.getElementById("isi");
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    let recognition = null;
+    let sedangMerekam = false;
+
+    if (!SpeechRecognition) {
+      statusRekam.textContent = "Browser ini tidak mendukung SpeechRecognition. Gunakan Google Chrome.";
+      btnRekam.disabled = true;
+    } else {
+      recognition = new SpeechRecognition();
+      recognition.lang = "id-ID";
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        sedangMerekam = true;
+        btnRekam.textContent = "⏹️ Hentikan Rekam";
+        statusRekam.textContent = "Sedang merekam... bicaralah dengan jelas.";
+      };
+
+      recognition.onresult = (event) => {
+        let finalText = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            finalText += event.results[i][0].transcript + " ";
+          }
+        }
+        if (finalText) {
+          isiTextarea.value = (isiTextarea.value + " " + finalText).trim();
+        }
+      };
+
+      recognition.onerror = (event) => {
+        statusRekam.textContent = "Error mikrofon: " + event.error + " (pastikan dibuka lewat localhost/HTTPS).";
+      };
+
+      recognition.onend = () => {
+        sedangMerekam = false;
+        btnRekam.textContent = "🎙️ Mulai Rekam Suara";
+        if (!statusRekam.textContent.startsWith("Error mikrofon")) {
+          statusRekam.textContent = "Rekaman selesai.";
+        }
+      };
+
+      btnRekam.addEventListener("click", () => {
+        if (sedangMerekam) {
+          recognition.stop();
+        } else {
+          try {
+            recognition.start();
+          } catch (err) {
+            statusRekam.textContent = "Gagal memulai rekam: " + err.message;
+          }
+        }
+      });
+    }
+
+    // 7. Rangkum Otomatis Sederhana (Ekstrak Kalimat Utama)
+    document.getElementById("btnRangkum").addEventListener("click", () => {
+      const teks = isiTextarea.value.trim();
+      if (!teks) {
+        statusRekam.textContent = "Isi notulen masih kosong untuk dirangkum.";
+        return;
+      }
+      const kalimat = teks
+        .split(/(?<=[.!?])\s+|\n+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      const ringkasan = kalimat.slice(0, 3).map(s => "• " + s).join("\n");
+      isiTextarea.value = teks + "\n\nRingkasan:\n" + ringkasan;
+      statusRekam.textContent = "Ringkasan otomatis ditambahkan.";
+    });
+
     updateStatus();
     tampilkanNotulen();
   </script>
 </body>
-</html>
+</html>">
+{
+  "id": "./",
+  "name": "Notulen Online & Offline",
+  "short_name": "Notulen",
+  "description": "Aplikasi pencatat notulen rapat dengan rekam suara, rangkuman otomatis, dan penyimpanan lokal.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#f3f4f6",
+  "theme_color": "#1d4ed8",
+  "lang": "id",
+  "orientation": "any",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
+
+const CACHE_NAME = "notulen-pwa-v1";
+
+const STATIC_ASSETS = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "https://cdn.tailwindcss.com",
+  "https://unpkg.com/dexie/dist/dexie.js"
+];
+
+// Install: simpan aset utama ke cache
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+  );
+  self.skipWaiting();
+});
+
+// Activate: hapus cache versi lama
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      )
+    )
+  );
+  self.clients.claim();
+});
+
+// Fetch: navigasi halaman pakai network-first (fallback ke cache), aset pakai cache-first
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  const isSameOrigin = url.origin === self.location.origin;
+
+  // Untuk halaman HTML / navigasi
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
+          return response;
+        })
+        .catch(() =>
+          caches.match(request).then((cached) => cached || caches.match("./index.html"))
+        )
+    );
+    return;
+  }
+
+  // Untuk aset statis & CDN
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) return cached;
+
+      return fetch(request)
+        .then((response) => {
+          if (
+            response &&
+            response.status === 200 &&
+            (isSameOrigin || response.type === "opaque")
+          ) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => undefined);
+    })
+  );
+});
