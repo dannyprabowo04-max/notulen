@@ -100,10 +100,40 @@
       cursor: pointer;
     }
 
+    button:disabled { opacity: 0.65; cursor: not-allowed; }
+
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-secondary { background: #e2e8f0; color: var(--text); }
     .btn-danger { background: #fee2e2; color: var(--danger); }
+
+    .rekap-box {
+      display: none;
+      margin-top: 14px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+
+    .rekap-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .rekap-meta {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .rekap-meta input { max-width: 320px; padding: 6px 10px; font-size: 0.82rem; }
 
     .list-header {
       display: flex;
@@ -232,8 +262,25 @@
           <button type="submit" class="btn-primary" id="btn-simpan">Simpan Notulen</button>
           <button type="button" class="btn-secondary" id="btn-batal" style="display:none;">Batal Edit</button>
           <button type="button" class="btn-secondary" id="btn-suara">Rekam Suara</button>
+          <button type="button" class="btn-secondary" id="btn-rekap">Rekap Poin Penting</button>
         </div>
       </form>
+
+      <div id="rekap-box" class="rekap-box">
+        <div class="rekap-header">
+          <strong style="font-size:0.9rem;">Rekap Poin Penting</strong>
+          <div class="actions">
+            <button type="button" class="btn-primary" id="btn-rekap-ai" style="padding:6px 10px;font-size:0.8rem;">Rekap AI (Online)</button>
+            <button type="button" class="btn-secondary" id="btn-salin-rekap" style="padding:6px 10px;font-size:0.8rem;">Sisipkan ke Isi</button>
+            <button type="button" class="btn-secondary" id="btn-tutup-rekap" style="padding:6px 10px;font-size:0.8rem;">Tutup</button>
+          </div>
+        </div>
+        <textarea id="hasil-rekap" style="min-height:115px;background:#fff;" placeholder="Hasil rekap poin penting akan muncul di sini..."></textarea>
+        <div class="rekap-meta">
+          <input id="gemini-api-key" type="password" placeholder="API Key Gemini (opsional, disimpan lokal)" />
+          <small style="color:var(--muted);">Jika offline/gagal, otomatis pakai rekap lokal.</small>
+        </div>
+      </div>
     </section>
 
     <section id="section-list" class="card">
@@ -258,6 +305,7 @@
 
   <script>
     const STORAGE_KEY = 'notulen_pwa_items_v1';
+    const KEY_STORAGE = 'notulen_gemini_key_v1';
 
     const el = {
       statusBadge: document.getElementById('status-badge'),
@@ -269,6 +317,13 @@
       btnSimpan: document.getElementById('btn-simpan'),
       btnBatal: document.getElementById('btn-batal'),
       btnSuara: document.getElementById('btn-suara'),
+      btnRekap: document.getElementById('btn-rekap'),
+      btnRekapAi: document.getElementById('btn-rekap-ai'),
+      rekapBox: document.getElementById('rekap-box'),
+      hasilRekap: document.getElementById('hasil-rekap'),
+      geminiApiKey: document.getElementById('gemini-api-key'),
+      btnSalinRekap: document.getElementById('btn-salin-rekap'),
+      btnTutupRekap: document.getElementById('btn-tutup-rekap'),
       btnExport: document.getElementById('btn-export'),
       btnHapusSemua: document.getElementById('btn-hapus-semua'),
       cari: document.getElementById('cari'),
@@ -282,6 +337,7 @@
     };
 
     el.tanggal.valueAsDate = new Date();
+    el.geminiApiKey.value = localStorage.getItem(KEY_STORAGE) || '';
 
     function showToast(msg) {
       el.toast.textContent = msg;
@@ -358,6 +414,7 @@
             <p>${escapeHtml(n.isi)}</p>
             <div class="actions">
               <button type="button" class="btn-secondary" data-action="edit" data-id="${n.id}">Edit</button>
+              <button type="button" class="btn-secondary" data-action="rekap" data-id="${n.id}">Rekap</button>
               <button type="button" class="btn-secondary" data-action="print" data-id="${n.id}">Cetak Rapi</button>
               <button type="button" class="btn-primary" data-action="pdf" data-id="${n.id}">Export PDF</button>
               <button type="button" class="btn-danger" data-action="delete" data-id="${n.id}">Hapus</button>
@@ -372,6 +429,8 @@
       el.editId.value = '';
       el.judul.value = '';
       el.isi.value = '';
+      el.hasilRekap.value = '';
+      el.rekapBox.style.display = 'none';
       el.tanggal.valueAsDate = new Date();
       el.btnSimpan.textContent = 'Simpan Notulen';
       el.btnBatal.style.display = 'none';
@@ -468,12 +527,90 @@
       setTimeout(() => win.print(), 250);
     }
 
-    // Event delegation untuk tombol pada tiap item notulen
+    function buatRekapPoin(teks) {
+      const bersih = String(teks || '').replace(/\s+/g, ' ').trim();
+      if (!bersih) return '';
+
+      const potongan = bersih
+        .split(/(?:[.!?\n]+|\b(?:selanjutnya|berikutnya|kemudian|lalu|terkait|membahas|keputusan|kesimpulan|catatan|sekian)\b)/i)
+        .map((s) => s.trim())
+        .filter((s) => s.length >= 18);
+
+      const bobotKata = [
+        'keputusan', 'sepakat', 'setuju', 'disepakati', 'tetapkan', 'ditetapkan',
+        'musrembang', 'pembentukan', 'seksi', 'pengurus', 'anggaran', 'dana',
+        'jadwal', 'tanggal', 'deadline', 'tenggat', 'tugas', 'tanggung jawab',
+        'arahan', 'instruksi', 'usul', 'usulan', 'prioritas', 'wajib'
+      ];
+
+      const dinilai = potongan.map((kalimat, idx) => {
+        const lower = kalimat.toLowerCase();
+        let skor = 0;
+        for (const kata of bobotKata) {
+          if (lower.includes(kata)) skor += 2;
+        }
+        if (/\d/.test(kalimat)) skor += 1;
+        return { kalimat, skor, idx };
+      });
+
+      const terpilih = dinilai
+        .filter((item) => item.skor > 0)
+        .sort((a, b) => b.skor - a.skor || a.idx - b.idx)
+        .slice(0, 6);
+
+      const finalList = (terpilih.length ? terpilih : dinilai.slice(0, 4))
+        .sort((a, b) => a.idx - b.idx)
+        .map((item) => `- ${item.kalimat.charAt(0).toUpperCase() + item.kalimat.slice(1)}`);
+
+      return finalList.join('\n');
+    }
+
+    async function buatRekapAI(judul, tanggal, isi) {
+      const apiKey = (el.geminiApiKey.value || localStorage.getItem(KEY_STORAGE) || '').trim();
+      if (!apiKey) throw new Error('API key kosong');
+
+      const prompt = [
+        'Ringkas notulen rapat berikut dalam bahasa Indonesia yang rapi dan ringkas.',
+        'Formatkan ke bagian: Keputusan, Agenda/Pembahasan, dan Tindak Lanjut (PIC & tenggat jika ada).',
+        `Judul: ${judul || '-'}`,
+        `Tanggal: ${tanggal || '-'}`,
+        `Isi:\n${isi}`
+      ].join('\n');
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }]
+        })
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      const data = await res.json();
+      const teks = data?.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text || '')
+        .join('\n')
+        .trim();
+
+      if (!teks) throw new Error('Respons AI kosong');
+      return teks;
+    }
+
     el.daftar.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
       const { action, id } = btn.dataset;
       if (action === 'edit') mulaiEdit(id);
+      if (action === 'rekap') {
+        const item = getNotulen().find((x) => String(x.id) === String(id));
+        if (!item) return;
+        mulaiEdit(id);
+        el.hasilRekap.value = buatRekapPoin(item.isi);
+        el.rekapBox.style.display = 'block';
+        showToast('Rekap dimuat ke form');
+      }
       if (action === 'print') cetakNotulen(id);
       if (action === 'pdf') exportPdfNotulen(id);
       if (action === 'delete') hapusNotulen(id);
@@ -516,6 +653,63 @@
     el.btnBatal.addEventListener('click', resetForm);
     el.cari.addEventListener('input', renderNotulen);
 
+    el.geminiApiKey.addEventListener('change', () => {
+      localStorage.setItem(KEY_STORAGE, el.geminiApiKey.value.trim());
+    });
+
+    el.btnRekap.addEventListener('click', () => {
+      const rekap = buatRekapPoin(el.isi.value);
+      if (!rekap) {
+        showToast('Isi notulen masih kosong.');
+        return;
+      }
+      el.hasilRekap.value = rekap;
+      el.rekapBox.style.display = 'block';
+      showToast('Rekap poin penting dibuat');
+    });
+
+    el.btnRekapAi.addEventListener('click', async () => {
+      const isi = el.isi.value.trim();
+      if (!isi) {
+        showToast('Isi notulen masih kosong.');
+        return;
+      }
+
+      el.rekapBox.style.display = 'block';
+
+      if (!navigator.onLine) {
+        el.hasilRekap.value = buatRekapPoin(isi);
+        showToast('Offline: memakai rekap lokal.');
+        return;
+      }
+
+      const teksAsli = el.btnRekapAi.textContent;
+      el.btnRekapAi.disabled = true;
+      el.btnRekapAi.textContent = 'Memproses AI...';
+
+      try {
+        el.hasilRekap.value = await buatRekapAI(el.judul.value.trim(), el.tanggal.value, isi);
+        showToast('Rekap AI selesai');
+      } catch (err) {
+        el.hasilRekap.value = buatRekapPoin(isi);
+        showToast(`AI gagal (${err.message}); pakai rekap lokal.`);
+      } finally {
+        el.btnRekapAi.disabled = false;
+        el.btnRekapAi.textContent = teksAsli;
+      }
+    });
+
+    el.btnSalinRekap.addEventListener('click', () => {
+      const rekap = el.hasilRekap.value.trim();
+      if (!rekap) return;
+      el.isi.value = (el.isi.value.trim() + '\n\nRingkasan Poin Penting:\n' + rekap).trim();
+      showToast('Rekap disisipkan ke Isi Notulen');
+    });
+
+    el.btnTutupRekap.addEventListener('click', () => {
+      el.rekapBox.style.display = 'none';
+    });
+
     el.btnExport.addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(getNotulen(), null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -534,7 +728,7 @@
       showToast('Semua notulen dihapus');
     });
 
-   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     let listening = false;
     let restartTimer = null;
@@ -556,9 +750,7 @@
         try {
           lastProcessedIndex = 0;
           recognition.start();
-        } catch {
-          // Abaikan jika sesi sudah berjalan
-        }
+        } catch {}
       }, 250);
     }
 
@@ -629,9 +821,7 @@
         setTombolSuara(false);
         try {
           recognition.stop();
-        } catch {
-          // Abaikan jika sudah berhenti
-        }
+        } catch {}
       } else {
         setTombolSuara(true);
         showToast('Mulai merekam suara...');
@@ -654,10 +844,24 @@
         } catch {}
         showToast('Koneksi terputus, perekaman dihentikan.');
       }
-    }); 
+      updateStatusKoneksi();
+    });
+
+    el.navForm.addEventListener('click', () => setTab('form'));
+    el.navList.addEventListener('click', () => {
+      renderNotulen();
+      setTab('list');
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('SW gagal didaftarkan:', err);
+        });
+      });
+    }
 
     window.addEventListener('online', updateStatusKoneksi);
-    window.addEventListener('offline', updateStatusKoneksi);
     updateStatusKoneksi();
     renderNotulen();
     setTab('form');
