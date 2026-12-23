@@ -1,187 +1,803 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Notulen Online & Offline</title>
-  <link rel="manifest" href="manifest.json">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/dexie/dist/dexie.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="manifest" href="manifest.json" />
+  {
+  "id": "./",
+  "name": "Notulen Online & Offline",
+  "short_name": "Notulen",
+  "description": "Aplikasi pencatat notulen rapat dengan rekam suara, rangkuman otomatis, dan penyimpanan lokal.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#f3f4f6",
+  "theme_color": "#1d4ed8",
+  "lang": "id",
+  "orientation": "any",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
+  <title>Notulen Online &amp; Offline</title>
+  <style>
+    @media print {
+  body {
+    background: #fff;
+    padding: 0;
+  }
+  header, nav.footer-nav, .toast, #section-form, .list-header,
+  .notulen-item .actions, #btn-export, #btn-hapus-semua {
+    display: none !important;
+  }
+  main {
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  .card {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  .notulen-item.print-target {
+    display: block !important;
+    border: 0;
+    background: #fff;
+    padding: 0;
+  }
+  body.printing-single .notulen-item:not(.print-target) {
+    display: none !important;
+  }
+}
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .brand small {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    #status-badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    main {
+      max-width: 780px;
+      margin: 18px auto;
+      padding: 0 14px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    input, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font: inherit;
+      background: #fff;
+    }
+
+    textarea {
+      min-height: 130px;
+      resize: vertical;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+
+    .list-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .list-header input {
+      max-width: 260px;
+      padding: 8px 10px;
+    }
+
+    .notulen-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fafcff;
+    }
+
+    .notulen-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .notulen-item h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+    }
+
+    .notulen-item p {
+      margin: 0 0 10px;
+      white-space: pre-wrap;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .pill-ok { background: #dcfce7; color: #166534; }
+    .pill-local { background: #fef3c7; color: #92400e; }
+
+    .toast {
+      position: fixed;
+      bottom: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.show { opacity: 1; }
+
+    nav.footer-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 6px;
+    }
+
+    nav.footer-nav button {
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.82rem;
+      padding: 6px 10px;
+    }
+
+    nav.footer-nav button.active {
+      color: var(--primary);
+      background: #eff6ff;
+    }
+  </style>
 </head>
-<body class="bg-gray-100 p-4 md:p-8">
-  <div class="max-w-2xl mx-auto bg-white p-6 rounded-xl shadow">
-    <div class="flex justify-between items-center mb-4">
-      <h1 class="text-xl font-bold text-gray-800">Notulen Rapat</h1>
-      <span id="status-koneksi" class="text-xs px-2 py-1 rounded bg-green-100 text-green-700 font-medium">Online</span>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Notulen Rapat</h1>
+      <small>Tersimpan otomatis di browser (Offline-ready)</small>
     </div>
+    <span id="status-badge">Memeriksa...</span>
+  </header>
 
-    <!-- Kontrol Rekam Suara & Rangkum -->
-    <div style="margin-bottom: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
-      <button type="button" id="btnRekam" style="background: #dc2626; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer;">
-        🎙️ Mulai Rekam Suara
-      </button>
-      <button type="button" id="btnRangkum" style="background: #059669; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer;">
-        ✨ Rangkum Otomatis
-      </button>
-    </div>
-    <small id="statusRekam" style="color: #6b7280; display: block; margin-bottom: 8px;">Siap merekam suara (Bahasa Indonesia).</small>
+  <main>
+    <section id="section-form" class="card">
+      <form id="notulen-form">
+        <input type="hidden" id="edit-id" />
+        <div class="field">
+          <label for="judul">Judul Rapat</label>
+          <input id="judul" type="text" placeholder="Contoh: Rapat Koordinasi RW 04" required />
+        </div>
+        <div class="field">
+          <label for="tanggal">Tanggal</label>
+          <input id="tanggal" type="date" required />
+        </div>
+        <div class="field">
+          <label for="isi">Isi Notulen</label>
+          <textarea id="isi" placeholder="Tulis poin rapat atau gunakan dikte suara..." required></textarea>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn-primary" id="btn-simpan">Simpan Notulen</button>
+          <button type="button" class="btn-secondary" id="btn-batal" style="display:none;">Batal Edit</button>
+          <button type="button" class="btn-secondary" id="btn-suara">Rekam Suara</button>
+          <div class="actions">
+  <button type="button" class="btn-secondary" onclick="mulaiEdit(${n.id})">Edit</button>
+  <button type="button" class="btn-secondary" onclick="cetakNotulen(${n.id})">Cetak Rapi</button>
+  <button type="button" class="btn-primary" onclick="exportPdfNotulen(${n.id})">Export PDF</button>
+  <button type="button" class="btn-danger" onclick="hapusNotulen(${n.id})">Hapus</button>
+</div>
+        </div>
+      </form>
+    </section>
 
-    <!-- Form Input Notulen -->
-    <form id="form-notulen" class="space-y-3 mb-6">
-      <input type="text" id="judul" placeholder="Judul Rapat" required class="w-full p-2 border rounded">
-      <input type="date" id="tanggal" required class="w-full p-2 border rounded">
-      <textarea id="isi" rows="4" placeholder="Hasil pembahasan & tindak lanjut..." required class="w-full p-2 border rounded"></textarea>
-      <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded font-semibold hover:bg-blue-700">
-        Simpan Notulen
-      </button>
-    </form>
+    <section id="section-list" class="card">
+      <div class="list-header">
+        <h2 style="margin:0;font-size:1rem;">Daftar Notulen (<span id="jumlah-notulen">0</span>)</h2>
+        <input id="cari" type="search" placeholder="Cari judul atau isi..." />
+      </div>
+      <div id="daftar-notulen"></div>
+      <div class="actions" style="margin-top:12px;">
+        <button type="button" class="btn-secondary" id="btn-export">Export JSON</button>
+        <button type="button" class="btn-danger" id="btn-hapus-semua">Hapus Semua</button>
+      </div>
+    </section>
+  </main>
 
-    <!-- Daftar Notulen -->
-    <h2 class="font-semibold text-gray-700 mb-3">Daftar Notulen Tersimpan</h2>
-    <div id="daftar-notulen" class="space-y-3"></div>
-  </div>
+  <div id="toast" class="toast"></div>
+
+  <nav class="footer-nav">
+    <button type="button" id="nav-form" class="active">Tulis</button>
+    <button type="button" id="nav-list">Arsip</button>
+  </nav>
 
   <script>
-    // 1. Inisialisasi Database Lokal (IndexedDB via Dexie)
-    const db = new Dexie("NotulenDB");
-    db.version(1).stores({
-      notulen: "++id, judul, tanggal, isi, synced"
-    });
+    const STORAGE_KEY = 'notulen_pwa_items_v1';
 
-    // 2. Deteksi Status Online / Offline
-    function updateStatus() {
-      const badge = document.getElementById("status-koneksi");
+    const el = {
+      statusBadge: document.getElementById('status-badge'),
+      form: document.getElementById('notulen-form'),
+      editId: document.getElementById('edit-id'),
+      judul: document.getElementById('judul'),
+      tanggal: document.getElementById('tanggal'),
+      isi: document.getElementById('isi'),
+      btnSimpan: document.getElementById('btn-simpan'),
+      btnBatal: document.getElementById('btn-batal'),
+      btnSuara: document.getElementById('btn-suara'),
+      btnExport: document.getElementById('btn-export'),
+      btnHapusSemua: document.getElementById('btn-hapus-semua'),
+      cari: document.getElementById('cari'),
+      daftar: document.getElementById('daftar-notulen'),
+      jumlah: document.getElementById('jumlah-notulen'),
+      toast: document.getElementById('toast'),
+      navForm: document.getElementById('nav-form'),
+      navList: document.getElementById('nav-list'),
+      sectionForm: document.getElementById('section-form'),
+      sectionList: document.getElementById('section-list')
+    };
+
+    // Default tanggal hari ini
+    el.tanggal.valueAsDate = new Date();
+
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.toast.classList.remove('show'), 2200);
+    }
+
+    function updateStatusKoneksi() {
       if (navigator.onLine) {
-        badge.textContent = "Online (Tersinkron)";
-        badge.className = "text-xs px-2 py-1 rounded bg-green-100 text-green-700 font-medium";
-        sinkronKeCloud();
+        el.statusBadge.textContent = 'Online';
+        el.statusBadge.style.background = '#dcfce7';
+        el.statusBadge.style.color = '#166534';
       } else {
-        badge.textContent = "Offline (Disimpan Lokal)";
-        badge.className = "text-xs px-2 py-1 rounded bg-amber-100 text-amber-700 font-medium";
+        el.statusBadge.textContent = 'Offline (Lokal)';
+        el.statusBadge.style.background = '#fef3c7';
+        el.statusBadge.style.color = '#92400e';
       }
     }
-    window.addEventListener("online", updateStatus);
-    window.addEventListener("offline", updateStatus);
 
-    // 3. Simpan Notulen ke Database Lokal
-    document.getElementById("form-notulen").addEventListener("submit", async (e) => {
+    function getNotulen() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveNotulen(items) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;');
+    }
+
+    function renderNotulen() {
+      const q = el.cari.value.trim().toLowerCase();
+      const items = getNotulen().filter(
+        (n) => !q || n.judul.toLowerCase().includes(q) || n.isi.toLowerCase().includes(q)
+      );
+
+      el.jumlah.textContent = items.length;
+
+      if (!items.length) {
+        el.daftar.innerHTML = '<p style="color:#64748b;font-size:0.9rem;">Belum ada notulen tersimpan.</p>';
+        return;
+      }
+
+      el.daftar.innerHTML = items
+        .map(
+          (n) => `
+          <article class="notulen-item">
+            <div class="notulen-meta">
+              <span>${escapeHtml(n.tanggal)}</span>
+              <span class="pill ${n.synced ? 'pill-ok' : 'pill-local'}">
+                ${n.synced ? 'Tercatat Online' : 'Simpan Lokal'}
+              </span>
+            </div>
+            <h3>${escapeHtml(n.judul)}</h3>
+            <p>${escapeHtml(n.isi)}</p>
+            <div class="actions">
+              <button type="button" class="btn-secondary" onclick="mulaiEdit(${n.id})">Edit</button>
+              <button type="button" class="btn-danger" onclick="hapusNotulen(${n.id})">Hapus</button>
+            </div>
+          </article>
+        `
+        )
+        .join('');
+    }
+
+    function resetForm() {
+      el.editId.value = '';
+      el.judul.value = '';
+      el.isi.value = '';
+      el.tanggal.valueAsDate = new Date();
+      el.btnSimpan.textContent = 'Simpan Notulen';
+      el.btnBatal.style.display = 'none';
+    }
+
+    window.mulaiEdit = function (id) {
+      const target = getNotulen().find((n) => n.id === id);
+      if (!target) return;
+      el.editId.value = target.id;
+      el.judul.value = target.judul;
+      el.tanggal.value = target.tanggal;
+      el.isi.value = target.isi;
+      el.btnSimpan.textContent = 'Update Notulen';
+      el.btnBatal.style.display = 'inline-block';
+      setTab('form');
+      el.judul.focus();
+    };
+
+    window.hapusNotulen = function (id) {
+      const sisa = getNotulen().filter((n) => n.id !== id);
+      saveNotulen(sisa);
+      renderNotulen();
+      showToast('Notulen dihapus');
+    };
+
+    el.daftar.innerHTML = items
+        .map(
+          (n) => `
+          <article class="notulen-item" data-id="${n.id}">
+            <div class="notulen-meta">
+              <span>${escapeHtml(n.tanggal)}</span>
+              <span class="pill ${n.synced ? 'pill-ok' : 'pill-local'}">
+                ${n.synced ? 'Tercatat Online' : 'Simpan Lokal'}
+              </span>
+            </div>
+            <h3>${escapeHtml(n.judul)}</h3>
+            <p>${escapeHtml(n.isi)}</p>
+            <div class="actions">
+              <button type="button" class="btn-secondary" onclick="mulaiEdit(${n.id})">Edit</button>
+              <button type="button" class="btn-secondary" onclick="cetakNotulen(${n.id})">Cetak Rapi</button>
+              <button type="button" class="btn-primary" onclick="exportPdfNotulen(${n.id})">Export PDF</button>
+              <button type="button" class="btn-danger" onclick="hapusNotulen(${n.id})">Hapus</button>
+            </div>
+          </article>
+        `
+        )
+        .join('');
+    el.form.addEventListener('submit', (e) => {
       e.preventDefault();
-      await db.notulen.add({
-        judul: document.getElementById("judul").value,
-        tanggal: document.getElementById("tanggal").value,
-        isi: document.getElementById("isi").value,
-        synced: navigator.onLine ? 1 : 0
-      });
-      e.target.reset();
-      tampilkanNotulen();
-      if (navigator.onLine) sinkronKeCloud();
+      const items = getNotulen();
+      const idEdit = Number(el.editId.value);
+
+      if (idEdit) {
+        const idx = items.findIndex((n) => n.id === idEdit);
+        if (idx !== -1) {
+          items[idx] = {
+            ...items[idx],
+            judul: el.judul.value.trim(),
+            tanggal: el.tanggal.value,
+            isi: el.isi.value.trim(),
+            updatedAt: Date.now()
+          };
+        }
+        showToast('Notulen diperbarui');
+      } else {
+        items.unshift({
+          id: Date.now(),
+          judul: el.judul.value.trim(),
+          tanggal: el.tanggal.value,
+          isi: el.isi.value.trim(),
+          synced: navigator.onLine
+        });
+        showToast(navigator.onLine ? 'Notulen disimpan' : 'Disimpan secara offline');
+      }
+
+      saveNotulen(items);
+      resetForm();
+      renderNotulen();
     });
 
-    // 4. Tampilkan Data dari Lokal
-    async function tampilkanNotulen() {
-      const semua = await db.notulen.reverse().toArray();
-      const container = document.getElementById("daftar-notulen");
-      container.innerHTML = semua.map(item => `
-        <div class="p-3 border rounded bg-gray-50">
-          <div class="flex justify-between">
-            <h3 class="font-bold text-gray-800">${item.judul}</h3>
-            <span class="text-xs text-gray-500">${item.tanggal}</span>
-          </div>
-          <p class="text-sm text-gray-700 mt-1 whitespace-pre-line">${item.isi}</p>
-        </div>
-      `).join("");
-    }
+    el.btnBatal.addEventListener('click', resetForm);
+    el.cari.addEventListener('input', renderNotulen);
 
-    // 5. Placeholder Fungsi Sinkronisasi ke Server (Supabase/Firebase)
-    async function sinkronKeCloud() {
-      const belumSync = await db.notulen.where("synced").equals(0).toArray();
-      if (belumSync.length > 0) {
-        console.log("Mengirim data tertunda ke server:", belumSync);
-        for (let item of belumSync) {
-          await db.notulen.update(item.id, { synced: 1 });
-        }
-      }
-    }
+    el.btnExport.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(getNotulen(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `notulen-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File JSON diunduh');
+    });
 
-    // 6. Rekam Suara (Web Speech API)
-    const btnRekam = document.getElementById("btnRekam");
-    const statusRekam = document.getElementById("statusRekam");
-    const isiTextarea = document.getElementById("isi");
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    el.btnHapusSemua.addEventListener('click', () => {
+      if (!confirm('Hapus semua notulen lokal?')) return;
+      saveNotulen([]);
+      renderNotulen();
+      showToast('Semua notulen dihapus');
+    });
 
+    // Dikte suara (memerlukan koneksi & izin mikrofon di Chrome)
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
-    let sedangMerekam = false;
+    let listening = false;
 
-    if (!SpeechRecognition) {
-      statusRekam.textContent = "Browser ini tidak mendukung SpeechRecognition. Gunakan Google Chrome.";
-      btnRekam.disabled = true;
-    } else {
-      recognition = new SpeechRecognition();
-      recognition.lang = "id-ID";
-      recognition.continuous = true;
-      recognition.interimResults = true;
-
-      recognition.onstart = () => {
-        sedangMerekam = true;
-        btnRekam.textContent = "⏹️ Hentikan Rekam";
-        statusRekam.textContent = "Sedang merekam... bicaralah dengan jelas.";
-      };
+    if (SpeechRec) {
+      recognition = new SpeechRec();
+      recognition.lang = 'id-ID';
+      recognition.interimResults = false;
 
       recognition.onresult = (event) => {
-        let finalText = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          if (event.results[i].isFinal) {
-            finalText += event.results[i][0].transcript + " ";
-          }
-        }
-        if (finalText) {
-          isiTextarea.value = (isiTextarea.value + " " + finalText).trim();
-        }
+        const hasil = event.results[0][0].transcript;
+        el.isi.value = (el.isi.value + ' ' + hasil).trim();
       };
 
       recognition.onerror = (event) => {
-        statusRekam.textContent = "Error mikrofon: " + event.error + " (pastikan dibuka lewat localhost/HTTPS).";
+        listening = false;
+        el.btnSuara.textContent = 'Rekam Suara';
+        showToast('Error mikrofon: ' + event.error);
       };
 
       recognition.onend = () => {
-        sedangMerekam = false;
-        btnRekam.textContent = "🎙️ Mulai Rekam Suara";
-        if (!statusRekam.textContent.startsWith("Error mikrofon")) {
-          statusRekam.textContent = "Rekaman selesai.";
-        }
+        listening = false;
+        el.btnSuara.textContent = 'Rekam Suara';
       };
+    }
 
-      btnRekam.addEventListener("click", () => {
-        if (sedangMerekam) {
-          recognition.stop();
-        } else {
-          try {
-            recognition.start();
-          } catch (err) {
-            statusRekam.textContent = "Gagal memulai rekam: " + err.message;
-          }
-        }
+    el.btnSuara.addEventListener('click', () => {
+      if (!navigator.onLine) {
+        showToast('Rekam suara butuh internet; ketik manual saat offline.');
+        return;
+      }
+      if (!recognition) {
+        showToast('Browser tidak mendukung Web Speech API.');
+        return;
+      }
+      if (listening) {
+        recognition.stop();
+      } else {
+        listening = true;
+        el.btnSuara.textContent = 'Stop Rekam...';
+        recognition.start();
+      }
+    });
+
+    function setTab(tab) {
+      const isForm = tab === 'form';
+      el.sectionForm.style.display = isForm ? 'block' : 'none';
+      el.sectionList.style.display = isForm ? 'none' : 'block';
+      el.navForm.classList.toggle('active', isForm);
+      el.navList.classList.toggle('active', !isForm);
+    }
+
+    el.navForm.addEventListener('click', () => setTab('form'));
+    el.navList.addEventListener('click', () => {
+      renderNotulen();
+      setTab('list');
+    });
+
+    // Registrasi Service Worker (utamakan ./sw.js di GitHub Pages)
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {
+          const swCode = `
+            const C = 'notulen-inline-v1';
+            self.addEventListener('install', e => {
+              e.waitUntil(caches.open(C).then(cache => cache.addAll([location.href])));
+              self.skipWaiting();
+            });
+            self.addEventListener('fetch', e => {
+              e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+            });
+          `;
+          const blob = new Blob([swCode], { type: 'application/javascript' });
+          const blobUrl = URL.createObjectURL(blob);
+          navigator.serviceWorker.register(blobUrl).catch(() => {});
+        });
       });
     }
 
-    // 7. Rangkum Otomatis Sederhana (Ekstrak Kalimat Utama)
-    document.getElementById("btnRangkum").addEventListener("click", () => {
-      const teks = isiTextarea.value.trim();
-      if (!teks) {
-        statusRekam.textContent = "Isi notulen masih kosong untuk dirangkum.";
-        return;
-      }
-      const kalimat = teks
-        .split(/(?<=[.!?])\s+|\n+/)
-        .map(s => s.trim())
-        .filter(Boolean);
-      const ringkasan = kalimat.slice(0, 3).map(s => "• " + s).join("\n");
-      isiTextarea.value = teks + "\n\nRingkasan:\n" + ringkasan;
-      statusRekam.textContent = "Ringkasan otomatis ditambahkan.";
-    });
-
-    updateStatus();
-    tampilkanNotulen();
+    window.addEventListener('online', updateStatusKoneksi);
+    window.addEventListener('offline', updateStatusKoneksi);
+    updateStatusKoneksi();
+    renderNotulen();
   </script>
+  function buatDokumenCetakHtml(n) {
+  return `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Notulen - ${escapeHtml(n.judul)}</title>
+  <style>
+    @page { size: A4; margin: 20mm; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: #0f172a;
+      line-height: 1.6;
+      margin: 0;
+    }
+    .kop {
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+    .kop h1 { margin: 0; font-size: 1.35rem; }
+    .meta { color: #475569; font-size: 0.9rem; margin-top: 4px; }
+    .isi { white-space: pre-wrap; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="kop">
+    <h1>${escapeHtml(n.judul)}</h1>
+    <div class="meta">Tanggal: ${escapeHtml(n.tanggal)} &bull; Status: ${n.synced ? 'Tercatat Online' : 'Simpan Lokal'}</div>
+  </div>
+  <div class="isi">${escapeHtml(n.isi)}</div>
 </body>
-</html>">
+</html>`;
+}
+
+window.cetakNotulen = function (id) {
+  const target = document.querySelector(`.notulen-item[data-id="${id}"]`);
+  const items = document.querySelectorAll('.notulen-item');
+  if (!target) return;
+
+  items.forEach((node) => node.classList.remove('print-target'));
+  target.classList.add('print-target');
+  document.body.classList.add('printing-single');
+
+  const bersihkan = () => {
+    document.body.classList.remove('printing-single');
+    target.classList.remove('print-target');
+    window.removeEventListener('afterprint', bersihkan);
+  };
+
+  window.addEventListener('afterprint', bersihkan);
+  window.print();
+};
+
+window.exportPdfNotulen = function (id) {
+  const n = getNotulen().find((item) => item.id === id);
+  if (!n) return;
+
+  const html = buatDokumenCetakHtml(n);
+  const win = window.open('', '_blank', 'width=820,height=680');
+
+  if (!win) {
+    // Fallback offline jika pop-up diblokir: unduh berkas HTML siap cetak
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `notulen-${n.tanggal}-${n.id}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Pop-up diblokir; file siap-cetak diunduh.');
+    return;
+  }
+
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  showToast('Pilih "Save as PDF" / "Simpan sebagai PDF"');
+  setTimeout(() => {
+    win.print();
+  }, 250);
+};
+  const CACHE_NAME = "notulen-pwa-v1";
+
+const STATIC_ASSETS = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "https://cdn.tailwindcss.com",
+  "https://unpkg.com/dexie/dist/dexie.js"
+];
+
+// Install: simpan aset utama ke cache
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+  );
+  self.skipWaiting();
+});
+
+// Activate: hapus cache versi lama
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      )
+    )
+  );
+  self.clients.claim();
+});
+
+// Fetch: navigasi halaman pakai network-first (fallback ke cache), aset pakai cache-first
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  const isSameOrigin = url.origin === self.location.origin;
+
+  // Untuk halaman HTML / navigasi
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
+          return response;
+        })
+        .catch(() =>
+          caches.match(request).then((cached) => cached || caches.match("./index.html"))
+        )
+    );
+    return;
+  }
+
+  // Untuk aset statis & CDN
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) return cached;
+
+      return fetch(request)
+        .then((response) => {
+          if (
+            response &&
+            response.status === 200 &&
+            (isSameOrigin || response.type === "opaque")
+          ) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => undefined);
+    })
+  );
+});
+</body>
+</html>
