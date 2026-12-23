@@ -3,87 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#2563eb" />
-  <link rel="manifest" href="manifest.json" />
-  {
-  "id": "./",
-  "name": "Notulen Online & Offline",
-  "short_name": "Notulen",
-  "description": "Aplikasi pencatat notulen rapat dengan rekam suara, rangkuman otomatis, dan penyimpanan lokal.",
-  "start_url": "./index.html",
-  "scope": "./",
-  "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone"],
-  "background_color": "#f3f4f6",
-  "theme_color": "#1d4ed8",
-  "lang": "id",
-  "orientation": "any",
-  "categories": ["productivity", "utilities"],
-  "icons": [
-    {
-      "src": "icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
-  ]
-}
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="manifest" href="./manifest.json" />
   <title>Notulen Online &amp; Offline</title>
   <style>
-    @media print {
-  body {
-    background: #fff;
-    padding: 0;
-  }
-  header, nav.footer-nav, .toast, #section-form, .list-header,
-  .notulen-item .actions, #btn-export, #btn-hapus-semua {
-    display: none !important;
-  }
-  main {
-    max-width: 100%;
-    margin: 0;
-    padding: 0;
-  }
-  .card {
-    border: 0;
-    box-shadow: none;
-    padding: 0;
-  }
-  .notulen-item.print-target {
-    display: block !important;
-    border: 0;
-    background: #fff;
-    padding: 0;
-  }
-  body.printing-single .notulen-item:not(.print-target) {
-    display: none !important;
-  }
-}
     :root {
-      --bg: #f4f6fb;
+      --bg: #f3f4f6;
       --card: #ffffff;
       --text: #0f172a;
       --muted: #64748b;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
       --danger: #dc2626;
       --border: #e2e8f0;
     }
@@ -111,15 +41,8 @@
       gap: 12px;
     }
 
-    .brand h1 {
-      margin: 0;
-      font-size: 1.05rem;
-    }
-
-    .brand small {
-      color: var(--muted);
-      font-size: 0.78rem;
-    }
+    .brand h1 { margin: 0; font-size: 1.05rem; }
+    .brand small { color: var(--muted); font-size: 0.78rem; }
 
     #status-badge {
       padding: 6px 12px;
@@ -145,9 +68,7 @@
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
 
-    .field {
-      margin-bottom: 12px;
-    }
+    .field { margin-bottom: 12px; }
 
     label {
       display: block;
@@ -165,16 +86,9 @@
       background: #fff;
     }
 
-    textarea {
-      min-height: 130px;
-      resize: vertical;
-    }
+    textarea { min-height: 130px; resize: vertical; }
 
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
     button {
       border: 0;
@@ -200,10 +114,7 @@
       margin-bottom: 12px;
     }
 
-    .list-header input {
-      max-width: 260px;
-      padding: 8px 10px;
-    }
+    .list-header input { max-width: 260px; padding: 8px 10px; }
 
     .notulen-item {
       border: 1px solid var(--border);
@@ -222,17 +133,8 @@
       margin-bottom: 6px;
     }
 
-    .notulen-item h3 {
-      margin: 0 0 6px;
-      font-size: 1rem;
-    }
-
-    .notulen-item p {
-      margin: 0 0 10px;
-      white-space: pre-wrap;
-      font-size: 0.92rem;
-      line-height: 1.45;
-    }
+    .notulen-item h3 { margin: 0 0 6px; font-size: 1rem; }
+    .notulen-item p { margin: 0 0 10px; white-space: pre-wrap; font-size: 0.92rem; line-height: 1.45; }
 
     .pill {
       display: inline-block;
@@ -258,6 +160,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
+      z-index: 30;
     }
 
     .toast.show { opacity: 1; }
@@ -272,6 +175,7 @@
       display: flex;
       justify-content: space-around;
       padding: 8px 6px;
+      z-index: 20;
     }
 
     nav.footer-nav button {
@@ -284,6 +188,18 @@
     nav.footer-nav button.active {
       color: var(--primary);
       background: #eff6ff;
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      header, nav.footer-nav, .toast, #section-form, .list-header,
+      .notulen-item .actions, #btn-export, #btn-hapus-semua {
+        display: none !important;
+      }
+      main { max-width: 100%; margin: 0; padding: 0; }
+      .card { border: 0; box-shadow: none; padding: 0; }
+      .notulen-item.print-target { display: block !important; border: 0; background: #fff; padding: 0; }
+      body.printing-single .notulen-item:not(.print-target) { display: none !important; }
     }
   </style>
 </head>
@@ -316,12 +232,6 @@
           <button type="submit" class="btn-primary" id="btn-simpan">Simpan Notulen</button>
           <button type="button" class="btn-secondary" id="btn-batal" style="display:none;">Batal Edit</button>
           <button type="button" class="btn-secondary" id="btn-suara">Rekam Suara</button>
-          <div class="actions">
-  <button type="button" class="btn-secondary" onclick="mulaiEdit(${n.id})">Edit</button>
-  <button type="button" class="btn-secondary" onclick="cetakNotulen(${n.id})">Cetak Rapi</button>
-  <button type="button" class="btn-primary" onclick="exportPdfNotulen(${n.id})">Export PDF</button>
-  <button type="button" class="btn-danger" onclick="hapusNotulen(${n.id})">Hapus</button>
-</div>
         </div>
       </form>
     </section>
@@ -371,7 +281,6 @@
       sectionList: document.getElementById('section-list')
     };
 
-    // Default tanggal hari ini
     el.tanggal.valueAsDate = new Date();
 
     function showToast(msg) {
@@ -413,13 +322,22 @@
         .replaceAll('"', '&quot;');
     }
 
+    function setTab(tab) {
+      const isForm = tab === 'form';
+      el.sectionForm.style.display = isForm ? 'block' : 'none';
+      el.sectionList.style.display = isForm ? 'none' : 'block';
+      el.navForm.classList.toggle('active', isForm);
+      el.navList.classList.toggle('active', !isForm);
+    }
+
     function renderNotulen() {
       const q = el.cari.value.trim().toLowerCase();
-      const items = getNotulen().filter(
+      const all = getNotulen();
+      const items = all.filter(
         (n) => !q || n.judul.toLowerCase().includes(q) || n.isi.toLowerCase().includes(q)
       );
 
-      el.jumlah.textContent = items.length;
+      el.jumlah.textContent = all.length;
 
       if (!items.length) {
         el.daftar.innerHTML = '<p style="color:#64748b;font-size:0.9rem;">Belum ada notulen tersimpan.</p>';
@@ -429,7 +347,7 @@
       el.daftar.innerHTML = items
         .map(
           (n) => `
-          <article class="notulen-item">
+          <article class="notulen-item" data-id="${n.id}">
             <div class="notulen-meta">
               <span>${escapeHtml(n.tanggal)}</span>
               <span class="pill ${n.synced ? 'pill-ok' : 'pill-local'}">
@@ -439,8 +357,10 @@
             <h3>${escapeHtml(n.judul)}</h3>
             <p>${escapeHtml(n.isi)}</p>
             <div class="actions">
-              <button type="button" class="btn-secondary" onclick="mulaiEdit(${n.id})">Edit</button>
-              <button type="button" class="btn-danger" onclick="hapusNotulen(${n.id})">Hapus</button>
+              <button type="button" class="btn-secondary" data-action="edit" data-id="${n.id}">Edit</button>
+              <button type="button" class="btn-secondary" data-action="print" data-id="${n.id}">Cetak Rapi</button>
+              <button type="button" class="btn-primary" data-action="pdf" data-id="${n.id}">Export PDF</button>
+              <button type="button" class="btn-danger" data-action="delete" data-id="${n.id}">Hapus</button>
             </div>
           </article>
         `
@@ -457,8 +377,33 @@
       el.btnBatal.style.display = 'none';
     }
 
-    window.mulaiEdit = function (id) {
-      const target = getNotulen().find((n) => n.id === id);
+    function buatDokumenCetakHtml(n) {
+      return `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Notulen - ${escapeHtml(n.judul)}</title>
+  <style>
+    @page { size: A4; margin: 20mm; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #0f172a; line-height: 1.6; margin: 0; }
+    .kop { border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 18px; }
+    .kop h1 { margin: 0; font-size: 1.35rem; }
+    .meta { color: #475569; font-size: 0.9rem; margin-top: 4px; }
+    .isi { white-space: pre-wrap; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="kop">
+    <h1>${escapeHtml(n.judul)}</h1>
+    <div class="meta">Tanggal: ${escapeHtml(n.tanggal)} &bull; Status: ${n.synced ? 'Tercatat Online' : 'Simpan Lokal'}</div>
+  </div>
+  <div class="isi">${escapeHtml(n.isi)}</div>
+</body>
+</html>`;
+    }
+
+    function mulaiEdit(id) {
+      const target = getNotulen().find((n) => String(n.id) === String(id));
       if (!target) return;
       el.editId.value = target.id;
       el.judul.value = target.judul;
@@ -468,44 +413,79 @@
       el.btnBatal.style.display = 'inline-block';
       setTab('form');
       el.judul.focus();
-    };
+    }
 
-    window.hapusNotulen = function (id) {
-      const sisa = getNotulen().filter((n) => n.id !== id);
+    function hapusNotulen(id) {
+      const sisa = getNotulen().filter((n) => String(n.id) !== String(id));
       saveNotulen(sisa);
       renderNotulen();
       showToast('Notulen dihapus');
-    };
+    }
 
-    el.daftar.innerHTML = items
-        .map(
-          (n) => `
-          <article class="notulen-item" data-id="${n.id}">
-            <div class="notulen-meta">
-              <span>${escapeHtml(n.tanggal)}</span>
-              <span class="pill ${n.synced ? 'pill-ok' : 'pill-local'}">
-                ${n.synced ? 'Tercatat Online' : 'Simpan Lokal'}
-              </span>
-            </div>
-            <h3>${escapeHtml(n.judul)}</h3>
-            <p>${escapeHtml(n.isi)}</p>
-            <div class="actions">
-              <button type="button" class="btn-secondary" onclick="mulaiEdit(${n.id})">Edit</button>
-              <button type="button" class="btn-secondary" onclick="cetakNotulen(${n.id})">Cetak Rapi</button>
-              <button type="button" class="btn-primary" onclick="exportPdfNotulen(${n.id})">Export PDF</button>
-              <button type="button" class="btn-danger" onclick="hapusNotulen(${n.id})">Hapus</button>
-            </div>
-          </article>
-        `
-        )
-        .join('');
+    function cetakNotulen(id) {
+      setTab('list');
+      renderNotulen();
+      const target = document.querySelector(`.notulen-item[data-id="${CSS.escape(String(id))}"]`);
+      if (!target) return;
+
+      document.querySelectorAll('.notulen-item').forEach((node) => node.classList.remove('print-target'));
+      target.classList.add('print-target');
+      document.body.classList.add('printing-single');
+
+      const bersihkan = () => {
+        document.body.classList.remove('printing-single');
+        target.classList.remove('print-target');
+        window.removeEventListener('afterprint', bersihkan);
+      };
+      window.addEventListener('afterprint', bersihkan);
+      window.print();
+    }
+
+    function exportPdfNotulen(id) {
+      const n = getNotulen().find((item) => String(item.id) === String(id));
+      if (!n) return;
+
+      const html = buatDokumenCetakHtml(n);
+      const win = window.open('', '_blank', 'width=820,height=680');
+
+      if (!win) {
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `notulen-${n.tanggal}-${n.id}.html`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Pop-up diblokir; file siap-cetak diunduh.');
+        return;
+      }
+
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+      win.focus();
+      showToast('Pilih "Simpan sebagai PDF" / "Save as PDF"');
+      setTimeout(() => win.print(), 250);
+    }
+
+    // Event delegation untuk tombol pada tiap item notulen
+    el.daftar.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const { action, id } = btn.dataset;
+      if (action === 'edit') mulaiEdit(id);
+      if (action === 'print') cetakNotulen(id);
+      if (action === 'pdf') exportPdfNotulen(id);
+      if (action === 'delete') hapusNotulen(id);
+    });
+
     el.form.addEventListener('submit', (e) => {
       e.preventDefault();
       const items = getNotulen();
-      const idEdit = Number(el.editId.value);
+      const idEdit = el.editId.value;
 
       if (idEdit) {
-        const idx = items.findIndex((n) => n.id === idEdit);
+        const idx = items.findIndex((n) => String(n.id) === String(idEdit));
         if (idx !== -1) {
           items[idx] = {
             ...items[idx],
@@ -530,6 +510,7 @@
       saveNotulen(items);
       resetForm();
       renderNotulen();
+      setTab('list');
     });
 
     el.btnBatal.addEventListener('click', resetForm);
@@ -553,7 +534,6 @@
       showToast('Semua notulen dihapus');
     });
 
-    // Dikte suara (memerlukan koneksi & izin mikrofon di Chrome)
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     let listening = false;
@@ -562,18 +542,15 @@
       recognition = new SpeechRec();
       recognition.lang = 'id-ID';
       recognition.interimResults = false;
-
       recognition.onresult = (event) => {
         const hasil = event.results[0][0].transcript;
         el.isi.value = (el.isi.value + ' ' + hasil).trim();
       };
-
       recognition.onerror = (event) => {
         listening = false;
         el.btnSuara.textContent = 'Rekam Suara';
         showToast('Error mikrofon: ' + event.error);
       };
-
       recognition.onend = () => {
         listening = false;
         el.btnSuara.textContent = 'Rekam Suara';
@@ -589,22 +566,13 @@
         showToast('Browser tidak mendukung Web Speech API.');
         return;
       }
-      if (listening) {
-        recognition.stop();
-      } else {
+      if (listening) recognition.stop();
+      else {
         listening = true;
         el.btnSuara.textContent = 'Stop Rekam...';
         recognition.start();
       }
     });
-
-    function setTab(tab) {
-      const isForm = tab === 'form';
-      el.sectionForm.style.display = isForm ? 'block' : 'none';
-      el.sectionList.style.display = isForm ? 'none' : 'block';
-      el.navForm.classList.toggle('active', isForm);
-      el.navList.classList.toggle('active', !isForm);
-    }
 
     el.navForm.addEventListener('click', () => setTab('form'));
     el.navList.addEventListener('click', () => {
@@ -612,23 +580,10 @@
       setTab('list');
     });
 
-    // Registrasi Service Worker (utamakan ./sw.js di GitHub Pages)
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {
-          const swCode = `
-            const C = 'notulen-inline-v1';
-            self.addEventListener('install', e => {
-              e.waitUntil(caches.open(C).then(cache => cache.addAll([location.href])));
-              self.skipWaiting();
-            });
-            self.addEventListener('fetch', e => {
-              e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
-            });
-          `;
-          const blob = new Blob([swCode], { type: 'application/javascript' });
-          const blobUrl = URL.createObjectURL(blob);
-          navigator.serviceWorker.register(blobUrl).catch(() => {});
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('SW gagal didaftarkan:', err);
         });
       });
     }
@@ -637,167 +592,7 @@
     window.addEventListener('offline', updateStatusKoneksi);
     updateStatusKoneksi();
     renderNotulen();
+    setTab('form');
   </script>
-  function buatDokumenCetakHtml(n) {
-  return `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <title>Notulen - ${escapeHtml(n.judul)}</title>
-  <style>
-    @page { size: A4; margin: 20mm; }
-    body {
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      color: #0f172a;
-      line-height: 1.6;
-      margin: 0;
-    }
-    .kop {
-      border-bottom: 2px solid #0f172a;
-      padding-bottom: 10px;
-      margin-bottom: 18px;
-    }
-    .kop h1 { margin: 0; font-size: 1.35rem; }
-    .meta { color: #475569; font-size: 0.9rem; margin-top: 4px; }
-    .isi { white-space: pre-wrap; font-size: 1rem; }
-  </style>
-</head>
-<body>
-  <div class="kop">
-    <h1>${escapeHtml(n.judul)}</h1>
-    <div class="meta">Tanggal: ${escapeHtml(n.tanggal)} &bull; Status: ${n.synced ? 'Tercatat Online' : 'Simpan Lokal'}</div>
-  </div>
-  <div class="isi">${escapeHtml(n.isi)}</div>
-</body>
-</html>`;
-}
-
-window.cetakNotulen = function (id) {
-  const target = document.querySelector(`.notulen-item[data-id="${id}"]`);
-  const items = document.querySelectorAll('.notulen-item');
-  if (!target) return;
-
-  items.forEach((node) => node.classList.remove('print-target'));
-  target.classList.add('print-target');
-  document.body.classList.add('printing-single');
-
-  const bersihkan = () => {
-    document.body.classList.remove('printing-single');
-    target.classList.remove('print-target');
-    window.removeEventListener('afterprint', bersihkan);
-  };
-
-  window.addEventListener('afterprint', bersihkan);
-  window.print();
-};
-
-window.exportPdfNotulen = function (id) {
-  const n = getNotulen().find((item) => item.id === id);
-  if (!n) return;
-
-  const html = buatDokumenCetakHtml(n);
-  const win = window.open('', '_blank', 'width=820,height=680');
-
-  if (!win) {
-    // Fallback offline jika pop-up diblokir: unduh berkas HTML siap cetak
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `notulen-${n.tanggal}-${n.id}.html`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('Pop-up diblokir; file siap-cetak diunduh.');
-    return;
-  }
-
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  win.focus();
-  showToast('Pilih "Save as PDF" / "Simpan sebagai PDF"');
-  setTimeout(() => {
-    win.print();
-  }, 250);
-};
-  const CACHE_NAME = "notulen-pwa-v1";
-
-const STATIC_ASSETS = [
-  "./",
-  "./index.html",
-  "./manifest.json",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "https://cdn.tailwindcss.com",
-  "https://unpkg.com/dexie/dist/dexie.js"
-];
-
-// Install: simpan aset utama ke cache
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
-  );
-  self.skipWaiting();
-});
-
-// Activate: hapus cache versi lama
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      )
-    )
-  );
-  self.clients.claim();
-});
-
-// Fetch: navigasi halaman pakai network-first (fallback ke cache), aset pakai cache-first
-self.addEventListener("fetch", (event) => {
-  const { request } = event;
-  if (request.method !== "GET") return;
-
-  const url = new URL(request.url);
-  const isSameOrigin = url.origin === self.location.origin;
-
-  // Untuk halaman HTML / navigasi
-  if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
-          return response;
-        })
-        .catch(() =>
-          caches.match(request).then((cached) => cached || caches.match("./index.html"))
-        )
-    );
-    return;
-  }
-
-  // Untuk aset statis & CDN
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-
-      return fetch(request)
-        .then((response) => {
-          if (
-            response &&
-            response.status === 200 &&
-            (isSameOrigin || response.type === "opaque")
-          ) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => undefined);
-    })
-  );
-});
 </body>
 </html>
